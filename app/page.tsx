@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Image from "next/image";
 import Link from "next/link";
 import { FeaturedMemes } from "@/components/featured-memes";
 import { SiteHeader } from "@/components/site-header";
@@ -20,10 +21,10 @@ export default async function Home() {
           <p className="mt-6 max-w-xl text-lg leading-8 text-stone-600">Add a campus photo or describe the chaos. AI crafts a caption, you approve it, and the crowd decides if it’s funny.</p>
           <div className="mt-8 flex flex-wrap gap-3"><Link href="/feed" className="inline-block rounded-full bg-teal-900 px-6 py-3 text-sm font-bold text-white hover:bg-teal-800">Browse humors →</Link><Link href="/studio" className="inline-block rounded-full bg-coral px-6 py-3 text-sm font-bold text-stone-950 shadow-[3px_3px_0_#202b29] transition hover:-translate-y-0.5">Craft humor</Link></div>
         </div>
-        <div className="relative mx-auto w-full max-w-md py-8" aria-hidden="true">
-          <span className="absolute -left-3 top-0 -rotate-12 rounded-full bg-lime-300 px-4 py-2 text-xs font-black shadow-[3px_3px_0_#115e59]">SEEN @ COLUMBIA</span>
+        <div className="relative mx-auto w-full max-w-md py-8">
+          <span className="absolute -left-3 top-0 z-10 -rotate-12 rounded-full bg-lime-300 px-4 py-2 text-xs font-black shadow-[3px_3px_0_#115e59]">SEEN @ COLUMBIA</span>
           <div className="rotate-2 rounded-[2rem] bg-teal-900 p-6 text-white shadow-[10px_10px_0_#fb7185]">
-            <div className="grid aspect-[4/3] place-items-center rounded-2xl bg-[radial-gradient(circle_at_25%_20%,#bef264_0,transparent_28%),radial-gradient(circle_at_80%_75%,#fb7185_0,transparent_32%),#0f766e] text-7xl">🚇</div>
+            <Image src="/humor-hero.png" width={952} height={772} priority alt="Orange pop-art illustration of a laughing person with radiating lines" className="aspect-[4/3] w-full rounded-2xl object-cover" />
             <p className="mt-6 text-2xl font-bold leading-snug">“My academic comeback is experiencing signal delays.”</p>
             <div className="mt-5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-teal-100"><span>Deadpan vibe</span><span>▲ 42</span></div>
           </div>
