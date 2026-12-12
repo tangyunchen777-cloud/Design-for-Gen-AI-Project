@@ -13,7 +13,7 @@ export type CaptionPreview = {
 };
 export type PreviewState = { error?: string; preview?: CaptionPreview };
 export type PublishState = { error?: string; success?: string };
-export type VoteState = { error?: string };
+export type VoteState = { error?: string; success?: string };
 const styles = new Set<CaptionPreview["style"]>(["witty", "deadpan", "absurd"]);
 const previewLifetime = 15 * 60 * 1000;
 
@@ -229,17 +229,20 @@ export async function publishCaption(token: string, formData: FormData): Promise
 
 export async function voteForGeneration(
   generationId: string,
-  value: -1 | 1,
   _previous: VoteState,
+  formData: FormData,
 ): Promise<VoteState> {
   void _previous;
+  const value = Number(formData.get("vote"));
   const { supabase, user } = await requireProfile();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(generationId) || ![-1, 1].includes(value)) return { error: "That vote is not valid." };
 
-  const { data: generation } = await supabase.from("generations").select("id").eq("id", generationId).single();
+  const { data: generation, error: generationError } = await supabase.from("generations").select("id").eq("id", generationId).single();
+  if (generationError) return { error: "This caption could not be checked. Refresh and try again." };
   if (!generation) return { error: "That caption no longer exists." };
-  const { data: existing } = await supabase.from("votes").select("value")
+  const { data: existing, error: voteError } = await supabase.from("votes").select("value")
     .eq("generation_id", generationId).eq("user_id", user.id).maybeSingle();
+  if (voteError) return { error: "Your previous vote could not be checked. Please try again." };
 
   const mutation = existing?.value === value
     ? supabase.from("votes").delete().eq("generation_id", generationId).eq("user_id", user.id)
@@ -251,5 +254,5 @@ export async function voteForGeneration(
   }
   revalidatePath("/feed");
   revalidatePath("/studio");
-  return {};
+  return { success: existing?.value === value ? "Vote removed." : value === 1 ? "Upvote saved." : "Downvote saved." };
 }

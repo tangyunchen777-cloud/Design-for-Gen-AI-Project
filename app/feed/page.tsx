@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { GenerationCard } from "@/components/generation-card";
 import { SiteHeader } from "@/components/site-header";
 import { getGenerations } from "@/lib/generations";
+import { compareHumors } from "@/lib/humor-ranking";
 import { createClient } from "@/lib/supabase/server";
 
 const periods = {
@@ -20,7 +21,7 @@ function dateBefore(days: number) {
 export default async function FeedPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   await connection();
   const requestedPeriod = (await searchParams).period;
-  const period: Period = requestedPeriod && requestedPeriod in periods ? requestedPeriod as Period : "week";
+  const period: Period = requestedPeriod && Object.hasOwn(periods, requestedPeriod) ? requestedPeriod as Period : "week";
   const supabase = await createClient();
   const weeklySince = dateBefore(periods.week.days);
   const selectedSince = dateBefore(periods[period].days);
@@ -33,7 +34,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   const headline = [...weeklyGenerations].sort((a, b) =>
     b.upvotes - a.upvotes || b.score - a.score || Date.parse(b.created_at) - Date.parse(a.created_at),
   )[0] ?? null;
-  const collection = generations.filter((generation) => generation.id !== headline?.id);
+  const collection = generations.filter((generation) => generation.id !== headline?.id).sort(compareHumors);
   const voteReturnPath = `/login?next=${encodeURIComponent(`/feed?period=${period}`)}`;
 
   return <main className="mx-auto w-full max-w-6xl px-6 py-10 sm:px-12 sm:py-16">
@@ -57,8 +58,9 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           {(Object.entries(periods) as [Period, (typeof periods)[Period]][]).map(([value, option]) => <Link key={value} href={`/feed?period=${value}`} aria-current={period === value ? "page" : undefined} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${period === value ? "bg-teal-900 text-white shadow-sm" : "text-stone-600 hover:text-stone-950"}`}>{option.label}</Link>)}
         </nav>
       </div>
+      <p className="mb-5 text-sm text-stone-600">Ranked by laugh score (upvotes − downvotes). Your saved vote updates the order. Ties favor more upvotes, then newer captions.</p>
       {collection.length ? <div className="grid gap-5 md:grid-cols-2" aria-label={`${periods[period].label} AI-generated captions`}>
-        {collection.map((generation) => <GenerationCard key={generation.id} generation={generation} signedIn={Boolean(user)} loginHref={voteReturnPath} />)}
+        {collection.map((generation, index) => <GenerationCard key={generation.id} generation={generation} rank={index + 1} signedIn={Boolean(user)} loginHref={voteReturnPath} />)}
       </div> : <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-12 text-center"><h3 className="text-2xl font-semibold">No other humors in this collection yet.</h3><p className="mt-3 text-stone-600">Craft a caption and give the crowd something new to rate.</p></div>}
     </section>
   </main>;
